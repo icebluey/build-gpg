@@ -461,8 +461,7 @@ export GPG_AGENT_INFO="$(gpgconf --list-dirs agent-socket):0:1"
 chown root:tty "$(tty)" >/dev/null 2>&1 || : 
 ' > etc/gnupg/load_gpg-agent.sh
 ###############################################################################
-echo '#keyserver hkps://pgp.mit.edu
-keyserver hkps://keyserver.ubuntu.com
+echo 'keyserver hkps://keyserver.ubuntu.com
 display-charset utf-8
 utf8-strings
 expert
@@ -629,7 +628,6 @@ sleep 1
 sha256sum -b gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz > gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz.sha256
 rm -fr gnupg-bundle
 cat Changelog.md
-/sbin/ldconfig
 echo
 echo ' build gnupg bundle done'
 echo
