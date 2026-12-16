@@ -34,6 +34,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env._release_ver }}
-          files: /tmp/_out/sq*
+          files: /tmp/_out/*.tar*
           body_path: /tmp/_out/Changelog.md
           overwrite_files: true
