@@ -607,8 +607,28 @@ rm -f /usr/lib/systemd/user/dirmngr.socket
 systemctl --user daemon-reload >/dev/null 2>&1
 ' > .delete-gpg-agent-user-socket.txt
 
+sha256sum -b *.tar* > sha256sums.txt
 cd ../
+sleep 1
 tar -zcvf gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz gnupg-bundle
+echo ${_gpg_ver} > version.txt
+cat > Changelog.md <<EOF
+## GnuPG bundle ${_gpg_ver}
+
+- Linked against zlib v${_zlib_ver}
+- Linked against SQLite v${_sqlite_ver}
+- Linked against Libgpg-error v${_libgpg_error_ver}
+- Linked against Libassuan v${_libassuan_ver}
+- Linked against Libksba v${_libksba_ver}
+- Linked against nPth v${_npth_ver}
+- Linked against Libgcrypt v${_libgcrypt_ver}
+- Linked against ntbTLS v${_ntbtls_ver}
+- Linked against Pinentry v${_pinentry_ver}
+EOF
+sleep 1
+sha256sum -b gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz > gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz.sha256
+rm -fr gnupg-bundle
+cat Changelog.md
 /sbin/ldconfig
 echo
 echo ' build gnupg bundle done'
