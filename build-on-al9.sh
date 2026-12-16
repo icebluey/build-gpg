@@ -5,15 +5,7 @@ umask 022
 LDFLAGS='-Wl,-z,relro -Wl,--as-needed -Wl,-z,now'
 export LDFLAGS
 _ORIG_LDFLAGS="${LDFLAGS}"
-CC=gcc
-export CC
-CXX=g++
-export CXX
-/sbin/ldconfig
-_private_dir='usr/lib64/gnupg/private'
-
-set -e
-
+###############################################################################
 _strip_files() {
     if [[ "$(pwd)" = '/' ]]; then
         echo
@@ -46,14 +38,14 @@ _strip_files() {
     libroot=''
     binroot=''
 }
-
-_build_zlib() {
+###############################################################################
+install_zlib() {
     /sbin/ldconfig
-    set -e
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
     local _tmp_dir="$(mktemp -d)"
     cd "${_tmp_dir}"
-    #_zlib_ver="$(wget -qO- 'https://www.zlib.net/' | grep -io 'href="[^"]*\.tar\.gz"' | sed 's/href="//I;s/"//' | grep -i '^zlib-[0-9]' | sed 's/zlib-\(.*\)\.tar\.gz/\1/' | sort -V | tail -n1)"
-    #wget -c -t 9 -T 9 "https://www.zlib.net/zlib-${_zlib_ver}.tar.gz"
     _zlib_ver="$(wget -qO- 'https://github.com/madler/zlib/releases' | grep -i 'zlib/releases/tag/v' | sed 's|"|\n|g' | grep -i 'zlib/releases/tag/v' | sed 's|.*[Vv]||g' | sort -V | tail -n 1)"
     wget -c -t 9 -T 9 "https://github.com/madler/zlib/releases/download/v${_zlib_ver}/zlib-${_zlib_ver}.tar.gz"
     tar -xof zlib-*.tar.*
@@ -77,11 +69,14 @@ _build_zlib() {
     rm -fr "${_tmp_dir}"
     rm -fr /tmp/zlib
     /sbin/ldconfig
+	export _zlib_ver
 }
-
-_build_sqlite() {
+###############################################################################
+install_sqlite() {
     /sbin/ldconfig
-    set -e
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
     local _tmp_dir="$(mktemp -d)"
     cd "${_tmp_dir}"
     _sqlite_path="$(wget -qO- 'https://www.sqlite.org/download.html' | grep -i '20[2-9][4-9]/sqlite-autoconf-[1-9]' | sed 's|,|\n|g' | grep -i '^20[2-9][4-9]/sqlite-autoconf-[1-9]')"
@@ -90,11 +85,9 @@ _build_sqlite() {
     sleep 1
     rm -f sqlite-*.tar*
     cd sqlite-*
-    #LDFLAGS='' ; LDFLAGS='-Wl,-z,relro -Wl,--as-needed -Wl,-z,now -Wl,-rpath,\$$ORIGIN' ; export LDFLAGS
     sed 's|http://|https://|g' -i configure shell.c sqlite3.1 sqlite3.c sqlite3.h sqlite3.rc
     sed 's|^LDFLAGS.rpath = .*|LDFLAGS.rpath =|g' -i Makefile.in
     ./configure \
-    --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
     --enable-shared --enable-static \
     --all --enable-math --enable-json --enable-load-extension \
     --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
@@ -113,254 +106,330 @@ _build_sqlite() {
     rm -fr "${_tmp_dir}"
     rm -fr /tmp/sqlite
     /sbin/ldconfig
+	_sqlite_ver="$(echo ${_sqlite_path} | sed -E 's|.*sqlite-autoconf-([0-9])([0-9]{2})([0-9]{2})00.*|\1.\2.\3|' | sed -E 's/\.0*([0-9]+)$/.\1/')"
+	export _sqlite_ver
 }
-
+###############################################################################
+install_libgpg_error() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _libgpg_error_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/libgpg-error/" | grep -i libgpg-error | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*libgpg-error-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-${_libgpg_error_ver}.tar.bz2"
+    sleep 1
+    tar -xof libgpg-error*.tar*
+    sleep 1
+    rm -f libgpg-error*.tar*
+    cd libgpg-error*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/libgpg-error
+    make install DESTDIR=/tmp/libgpg-error
+    cd /tmp/libgpg-error
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"libgpg-error_${_libgpg_error_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/libgpg-error
+    /sbin/ldconfig
+    export _libgpg_error_ver
+}
+###############################################################################
+install_libassuan() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _libassuan_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/libassuan/" | grep -i libassuan | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*libassuan-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/libassuan/libassuan-${_libassuan_ver}.tar.bz2"
+    sleep 1
+    tar -xof libassuan*.tar*
+    sleep 1
+    rm -f libassuan*.tar*
+    cd libassuan-*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/libassuan
+    make install DESTDIR=/tmp/libassuan
+    cd /tmp/libassuan
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"libassuan-${_libassuan_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/libassuan
+    /sbin/ldconfig
+    export _libassuan_ver
+}
+###############################################################################
+install_libksba() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _libksba_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/libksba/" | grep -i libksba | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*libksba-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/libksba/libksba-${_libksba_ver}.tar.bz2"
+    sleep 1
+    tar -xof libksba*.tar*
+    sleep 1
+    rm -f libksba*.tar*
+    cd libksba*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/libksba
+    make install DESTDIR=/tmp/libksba
+    cd /tmp/libksba
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"libksba-${_libksba_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/libksba
+    /sbin/ldconfig
+    export _libksba_ver
+}
+###############################################################################
+install_npth() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _npth_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/npth/" | grep -i npth | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*npth-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/npth/npth-${_npth_ver}.tar.bz2"
+    sleep 1
+    tar -xof npth*.tar*
+    sleep 1
+    rm -f npth*.tar*
+    cd npth-*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc \
+    --enable-install-npth-config
+    make -j$(nproc --all) all
+    rm -fr /tmp/npth
+    make install DESTDIR=/tmp/npth
+    cd /tmp/npth
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"npth-${_npth_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/npth
+    /sbin/ldconfig
+    export _npth_ver
+}
+###############################################################################
+install_libgcrypt() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _libgcrypt_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/libgcrypt/" | grep -i libgcrypt | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*libgcrypt-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-${_libgcrypt_ver}.tar.bz2"
+    sleep 1
+    tar -xof libgcrypt*.tar*
+    sleep 1
+    rm -f libgcrypt*.tar*
+    cd libgcrypt*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/libgcrypt
+    make install DESTDIR=/tmp/libgcrypt
+    cd /tmp/libgcrypt
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"libgcrypt-${_libgcrypt_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/libgcrypt
+    /sbin/ldconfig
+    export _libgcrypt_ver
+}
+###############################################################################
+install_ntbtls() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _ntbtls_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/ntbtls/" | grep -i ntbtls | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*ntbtls-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/ntbtls/ntbtls-${_ntbtls_ver}.tar.bz2"
+    sleep 1
+    tar -xof ntbtls*.tar*
+    sleep 1
+    rm -f ntbtls*.tar*
+    cd ntbtls*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --enable-shared --enable-static \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/ntbtls
+    make install DESTDIR=/tmp/ntbtls
+    cd /tmp/ntbtls
+    _strip_files
+    install -m 0755 -d "${_private_dir}"
+    cp -af usr/lib64/*.so* "${_private_dir}"/
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    rm -vfr usr/lib64/gnupg
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"ntbtls-${_ntbtls_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/ntbtls
+    /sbin/ldconfig
+    export _ntbtls_ver
+}
+###############################################################################
+install_pinentry() {
+    /sbin/ldconfig
+	local CC=gcc; export CC
+    local CXX=g++; export CXX
+    set -euo pipefail
+    local _tmp_dir="$(mktemp -d)"
+    cd "${_tmp_dir}"
+    _pinentry_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/pinentry/" | grep -i pinentry | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*pinentry-||g' -e 's|\.tar.*||g')
+    wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/pinentry/pinentry-${_pinentry_ver}.tar.bz2"
+    sleep 1
+    tar -xof pinentry*.tar*
+    sleep 1
+    rm -f pinentry*.tar*
+    cd pinentry-*
+    ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
+    --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
+    make -j$(nproc --all) all
+    rm -fr /tmp/pinentry
+    make install DESTDIR=/tmp/pinentry
+    cd /tmp/pinentry
+    _strip_files
+    sleep 1
+    /bin/cp -afr * /
+    sleep 1
+    if [[ -d usr/sbin ]]; then
+        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+    fi
+    if [[ -d usr/bin ]]; then
+        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+    fi
+    echo
+    sleep 1
+    tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-1.el9.x86_64.tar.xz" *
+    echo
+    sleep 1
+    cd /tmp
+    rm -fr "${_tmp_dir}"
+    rm -fr /tmp/pinentry
+    /sbin/ldconfig
+    export _pinentry_ver
+}
+###############################################################################
 # backup orig sqlite
-mkdir /tmp/.sqlite.orig
-/bin/cp -af /usr/lib64/libsqlite3.* /tmp/.sqlite.orig/
+mkdir /tmp/.sqlite.orig && /bin/cp -af /usr/lib64/libsqlite3.* /tmp/.sqlite.orig/
 
 rm -fr /usr/lib64/gnupg/private
-_build_zlib
-_build_sqlite
-###############################################################################
+_private_dir='usr/lib64/gnupg/private'
+
+set -euo pipefail
+
+install_zlib
+install_sqlite
+install_libgpg_error
+install_libassuan
+install_libksba
+install_npth
+install_libgcrypt
+install_ntbtls
+install_pinentry
+
+/sbin/ldconfig
+CC=gcc; export CC
+CXX=g++; export CXX
 _tmp_dir="$(mktemp -d)"
 cd "${_tmp_dir}"
-for i in libgpg-error libassuan libksba npth pinentry ntbtls; do
-    _tarname=$(wget -qO- https://gnupg.org/ftp/gcrypt/${i}/ | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1)
-    [[ -n "$_tarname" ]] && wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/${i}/${_tarname}"
-done
-_libgcrypt_tarname="$(wget -qO- https://gnupg.org/ftp/gcrypt/libgcrypt/ | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1)"
-wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/libgcrypt/${_libgcrypt_tarname}"
-_gnupg25_tarname="$(wget -qO- https://gnupg.org/ftp/gcrypt/gnupg/ | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | grep '2\.5\.' | sort -V | tail -1)"
-wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/gnupg/${_gnupg25_tarname}"
+_gnupg_ver=$(wget -qO- "https://gnupg.org/ftp/gcrypt/gnupg/" | grep -i gnupg | sed -n 's/.*href="\([^"]*\.tar\.bz2\)".*/\1/p' | grep -v -- '-qt' | sort -V | tail -1 | sed -e 's|.*gnupg-||g' -e 's|\.tar.*||g')
+wget -c -t 9 -T 9 "https://gnupg.org/ftp/gcrypt/gnupg/gnupg-${_gnupg_ver}.tar.bz2"
 sleep 1
-ls -1 *.tar* | xargs -I '{}' tar -xof '{}'
+tar -xof gnupg*.tar*
 sleep 1
-rm -f *.tar*
-# libgpg-error
-# libassuan
-# libksba
-# npth
-# libgcrypt
-# ntbtls
-# pinentry
-# gnupg
-###############################################################################
-
-cd libgpg-error-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/libgpg-error
-make install DESTDIR=/tmp/libgpg-error
-cd /tmp/libgpg-error
-_libgpg_error_ver="$(cat usr/lib64/pkgconfig/gpg-error.pc | grep -i '^Version' | awk '{print $NF}' | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"libgpg-error_${_libgpg_error_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/libgpg-error
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr libgpg-error-*
-###############################################################################
-
-cd libassuan-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/libassuan
-make install DESTDIR=/tmp/libassuan
-cd /tmp/libassuan
-_libassuan_ver="$(cat usr/lib64/pkgconfig/libassuan.pc | grep -i '^Version' | awk '{print $NF}' | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"libassuan-${_libassuan_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/libassuan
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr libassuan-*
-###############################################################################
-
-cd libksba-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/libksba
-make install DESTDIR=/tmp/libksba
-cd /tmp/libksba
-_libksba_ver="$(cat usr/lib64/pkgconfig/ksba.pc | grep -i '^Version' | awk '{print $NF}' | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"libksba-${_libksba_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/libksba
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr libksba-*
-###############################################################################
-
-cd npth-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc \
---enable-install-npth-config
-make -j$(nproc --all) all
-rm -fr /tmp/npth
-make install DESTDIR=/tmp/npth
-cd /tmp/npth
-_npth_ver="$(usr/bin/npth-config --version | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"npth-${_npth_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/npth
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr npth-*
-###############################################################################
-
-cd libgcrypt-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/libgcrypt
-make install DESTDIR=/tmp/libgcrypt
-cd /tmp/libgcrypt
-_libgcrypt_ver="$(cat usr/lib64/pkgconfig/libgcrypt.pc | grep -i '^Version' | awk '{print $NF}' | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"libgcrypt-${_libgcrypt_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/libgcrypt
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr libgcrypt-*
-###############################################################################
-
-cd ntbtls-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---enable-shared --enable-static \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/ntbtls
-make install DESTDIR=/tmp/ntbtls
-cd /tmp/ntbtls
-_ntbtls_ver="$(cat usr/lib64/pkgconfig/ntbtls.pc | grep -i '^Version' | awk '{print $NF}' | tr -d '\n')"
-_strip_files
-install -m 0755 -d "${_private_dir}"
-cp -af usr/lib64/*.so* "${_private_dir}"/
-sleep 1
-/bin/cp -afr * /
-sleep 1
-rm -vfr usr/lib64/gnupg
-echo
-sleep 1
-tar -Jcvf /tmp/"ntbtls-${_ntbtls_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/ntbtls
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr ntbtls-*
-###############################################################################
-
-cd pinentry-*
-./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
---prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
-make -j$(nproc --all) all
-rm -fr /tmp/pinentry
-make install DESTDIR=/tmp/pinentry
-cd /tmp/pinentry
-_pinentry_ver="$(usr/bin/pinentry --version 2>&1 | grep -i '^pinentry.*[0-9]$' | awk '{print $NF}'  | tr -d '\n')"
-_strip_files
-sleep 1
-/bin/cp -afr * /
-sleep 1
-if [[ -d usr/sbin ]]; then
-    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-fi
-if [[ -d usr/bin ]]; then
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-fi
-echo
-sleep 1
-tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-1.el9.x86_64.tar.xz" *
-echo
-sleep 1
-cd /tmp
-rm -fr /tmp/pinentry
-/sbin/ldconfig
-cd "${_tmp_dir}"
-rm -fr pinentry-*
-###############################################################################
-
-cd gnupg-*
-
-# patch
-#rm -f /tmp/p*.patch
-#wget -c -t 9 -T 9 'https://git.gnupg.org/cgi-bin/gitweb.cgi?p=gnupg.git;a=patch;h=115d138ba599328005c5321c0ef9f00355838ca9' -O /tmp/p01.patch
-#ls -1 /tmp/p*.patch | xargs -I '{}' patch -N -p1 -i '{}'
-#rm -f /tmp/p*.patch
-
+rm -f gnupg*.tar*
+cd gnupg*
 ./configure \
 --build=x86_64-linux-gnu \
 --host=x86_64-linux-gnu \
 --enable-wks-tools \
 --enable-g13 \
 --enable-build-timestamp \
---enable-key-cache=10240 \
+--enable-key-cache=51200 \
 --enable-large-secmem \
 --prefix=/usr \
 --libexecdir=/usr/libexec \
@@ -374,7 +443,7 @@ rm -fr /tmp/gnupg
 make install DESTDIR=/tmp/gnupg
 cd /tmp/gnupg
 install -m 0755 -d etc/gnupg
-
+###############################################################################
 echo '[[ -d ~/.gnupg ]] || ( gpg --list-secret-keys >/dev/null 2>&1 || : )
 gpgconf --launch gpg-agent >/dev/null 2>&1
 # gpg ssh authenticate
@@ -391,7 +460,7 @@ export GPG_AGENT_INFO="$(gpgconf --list-dirs agent-socket):0:1"
 # fix Permission denied issues in root user
 chown root:tty "$(tty)" >/dev/null 2>&1 || : 
 ' > etc/gnupg/load_gpg-agent.sh
-
+###############################################################################
 echo '#keyserver hkps://pgp.mit.edu
 keyserver hkps://keyserver.ubuntu.com
 display-charset utf-8
@@ -427,18 +496,17 @@ verify-options show-uid-validity
 force-ocb
 no-auto-key-upload
 trust-model tofu+pgp' > etc/gnupg/gpg.conf
-
+###############################################################################
 echo '#pinentry-program /usr/bin/pinentry-curses
 pinentry-timeout 300
 default-cache-ttl 0
 max-cache-ttl 0
 enable-ssh-support' > etc/gnupg/gpg-agent.conf
-
+###############################################################################
 echo '#keyserver hkps://pgp.mit.edu
 keyserver hkps://keyserver.ubuntu.com' > etc/gnupg/dirmngr.conf
-
 #echo 'use-keyboxd' > etc/gnupg/common.conf
-
+###############################################################################
 echo '
 cd "$(dirname "$0")"
 rm -fr /etc/profile.d/load_gpg-agent.sh
@@ -446,19 +514,17 @@ sed -e '\''/\/etc\/gnupg\/load_gpg-agent.sh/d'\'' -i ~/.bashrc
 install -c -m 0644 load_gpg-agent.sh /etc/profile.d/
 echo '\''[[ -f /etc/gnupg/load_gpg-agent.sh ]] && source /etc/gnupg/load_gpg-agent.sh'\'' >> ~/.bashrc
 ' > etc/gnupg/.install.txt
-
+###############################################################################
 chmod 0644 etc/gnupg/load_gpg-agent.sh
 chmod 0644 etc/gnupg/gpg.conf
 chmod 0644 etc/gnupg/gpg-agent.conf
 #chmod 0644 etc/gnupg/common.conf
 chmod 0644 etc/gnupg/dirmngr.conf
 chmod 0644 etc/gnupg/.install.txt
-
+###############################################################################
 _strip_files
-
 install -m 0755 -d usr/lib64/gnupg
 cp -afr /"${_private_dir}" usr/lib64/gnupg/
-
 if [[ -d usr/sbin ]]; then
     find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
 fi
@@ -474,8 +540,6 @@ if [[ -d usr/lib64/gnupg/private ]]; then
       grep -vE 'libz\.so|libsqlite' | \
       xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN' '{}'
 fi
-
-sleep 1
 ln -svf gpg.1.gz usr/share/man/man1/gpg2.1.gz
 ln -svf gpgv.1.gz usr/share/man/man1/gpgv2.1.gz
 ln -svf gpg usr/bin/gpg2
@@ -487,23 +551,20 @@ sleep 1
 /bin/cp -afr * /
 sleep 1
 tar -Jcvf /tmp/"gnupg-${_gpg_ver}-1.el9.x86_64.tar.xz" *
-echo
 sleep 1
 cd /tmp
+rm -fr "${_tmp_dir}"
 rm -fr /tmp/gnupg
 /sbin/ldconfig
-###############################################################################
-
-cd /tmp
-rm -fr "${_tmp_dir}"
 
 if ls /tmp/.sqlite.orig/libsqlite3.* >/dev/null 2>&1; then rm -vf /usr/lib64/libsqlite3.*; /bin/cp -afv /tmp/.sqlite.orig/libsqlite3.* /usr/lib64/; fi
 sleep 1
 rm -fr /tmp/.sqlite.orig
+
+rm -fr /tmp/_out && mkdir /tmp/_out/ && mv -v /tmp/*.tar* /tmp/_out/
 
 /sbin/ldconfig
 echo
 echo ' build gpg bundle done'
 echo
 exit
-
