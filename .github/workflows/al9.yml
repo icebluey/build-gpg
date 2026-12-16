@@ -1,4 +1,4 @@
-name: Build sq glibc
+name: Build gnupg al9
 on:
   schedule:
     - cron: '1 9 * * *'
