@@ -137,11 +137,9 @@ install_libgpg_error() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"libgpg-error_${_libgpg_error_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -177,11 +175,9 @@ install_libassuan() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"libassuan-${_libassuan_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -217,11 +213,9 @@ install_libksba() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"libksba-${_libksba_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -258,11 +252,9 @@ install_npth() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"npth-${_npth_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -298,11 +290,9 @@ install_libgcrypt() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"libgcrypt-${_libgcrypt_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -338,11 +328,9 @@ install_ntbtls() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    rm -vfr usr/lib64/gnupg
-    echo
+    rm -fr usr/lib64/gnupg
     sleep 1
     tar -Jcvf /tmp/"ntbtls-${_ntbtls_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -381,10 +369,8 @@ install_pinentry() {
     if [[ -d usr/bin ]]; then
         find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
     fi
-    echo
     sleep 1
     tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-1.el9.x86_64.tar.xz" *
-    echo
     sleep 1
     cd /tmp
     rm -fr "${_tmp_dir}"
@@ -612,7 +598,7 @@ sleep 1
 tar -zcvf gnupg-bundle-${_gpg_ver}-el9-x86_64.tar.gz gnupg-bundle
 echo ${_gpg_ver} > version.txt
 cat > Changelog.md <<EOF
-## GnuPG bundle ${_gpg_ver}
+## GnuPG ${_gpg_ver}
 
 - Linked against zlib v${_zlib_ver}
 - Linked against SQLite v${_sqlite_ver}
