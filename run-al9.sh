@@ -25,7 +25,7 @@ docker exec al9 /bin/bash -c 'dnf install -y binutils findutils util-linux diffu
 docker exec al9 /bin/bash -c 'dnf install -y glibc glibc-common glibc-devel glibc-headers glibc-static gcc cpp gcc-c++ libstdc++ libstdc++-devel libstdc++-static make m4 libtool pkgconf groff-base cmake ninja-build python3 python3-devel perl perl-devel git'
 docker exec al9 /bin/bash -c 'dnf install -y bzip2-libs bzip2-devel bzip2-static xz-libs xz-devel xz-static lksctp-tools lksctp-tools-devel sqlite sqlite-devel sqlite-libs capnproto capnproto-devel capnproto-libs openssl openssl-libs openssl-devel glib2-devel'
 docker exec al9 /bin/bash -c 'dnf install -y openldap openldap-devel readline readline-devel ncurses-libs ncurses ncurses-devel ncurses-base libusbx libusbx-devel libsecret libsecret-devel'
-#docker exec al9 /bin/bash -c 'dnf install -y llvm llvm-devel llvm-libs llvm-static clang clang-devel clang-libs gcc-toolset-15-gcc gcc-toolset-15-gcc-c++ gcc-toolset-15-libstdc++-devel gcc-toolset-15-binutils gcc-toolset-15-runtime'
+docker exec al9 /bin/bash -c 'dnf install -y llvm llvm-devel llvm-libs llvm-static clang clang-devel clang-libs gcc-toolset-15-gcc gcc-toolset-15-gcc-c++ gcc-toolset-15-libstdc++-devel gcc-toolset-15-binutils gcc-toolset-15-runtime'
 
 docker exec al9 /bin/bash -c 'ln -svf bash /bin/sh'
 docker exec al9 /bin/bash -c 'rm -fr /tmp/*'
