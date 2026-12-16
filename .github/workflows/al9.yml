@@ -24,3 +24,16 @@ jobs:
 
       - name: Build
         run: sudo /bin/bash run-al9.sh
+
+      - name: Generate release tag env
+        run: |
+          _release_ver="$(cat /tmp/_out/version.txt)"
+          echo "_release_ver=v${_release_ver}" >> $GITHUB_ENV
+
+      - name: Upload files
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env._release_ver }}
+          files: /tmp/_out/sq*
+          body_path: /tmp/_out/Changelog.md
+          overwrite_files: true
