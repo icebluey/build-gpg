@@ -373,8 +373,6 @@ install_pinentry() {
     export _pinentry_ver
 }
 ###############################################################################
-# backup orig sqlite
-mkdir /tmp/.sqlite.orig && /bin/cp -af /usr/lib64/libsqlite3.* /tmp/.sqlite.orig/
 
 rm -fr /usr/lib64/gnupg/private
 _private_dir='usr/lib64/gnupg/private'
@@ -545,10 +543,6 @@ cd /tmp
 rm -fr "${_tmp_dir}"
 rm -fr /tmp/gnupg
 /sbin/ldconfig
-
-if ls /tmp/.sqlite.orig/libsqlite3.* >/dev/null 2>&1; then rm -vf /usr/lib64/libsqlite3.*; /bin/cp -afv /tmp/.sqlite.orig/libsqlite3.* /usr/lib64/; fi
-sleep 1
-rm -fr /tmp/.sqlite.orig
 
 rm -fr /tmp/_out && mkdir -p /tmp/_out/gnupg-bundle && mv -v /tmp/*.tar* /tmp/_out/gnupg-bundle/
 cd /tmp/_out/gnupg-bundle
