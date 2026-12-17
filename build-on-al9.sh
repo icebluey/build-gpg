@@ -48,10 +48,10 @@ install_zlib() {
     cd "${_tmp_dir}"
     _zlib_ver="$(wget -qO- 'https://github.com/madler/zlib/releases' | grep -i 'zlib/releases/tag/v' | sed 's|"|\n|g' | grep -i 'zlib/releases/tag/v' | sed 's|.*[Vv]||g' | sort -V | tail -n 1)"
     wget -c -t 9 -T 9 "https://github.com/madler/zlib/releases/download/v${_zlib_ver}/zlib-${_zlib_ver}.tar.gz"
-    tar -xof zlib-*.tar.*
+    tar -xof zlib*.tar*
     sleep 1
-    rm -f zlib-*.tar*
-    cd zlib-*
+    rm -f zlib*.tar*
+    cd zlib*
     ./configure --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --64
     make -j$(nproc --all) all
     rm -fr /tmp/zlib
@@ -81,10 +81,10 @@ install_sqlite() {
     cd "${_tmp_dir}"
     _sqlite_path="$(wget -qO- 'https://www.sqlite.org/download.html' | grep -i '20[2-9][4-9]/sqlite-autoconf-[1-9]' | sed 's|,|\n|g' | grep -i '^20[2-9][4-9]/sqlite-autoconf-[1-9]')"
     wget -c -t 9 -T 9 "https://www.sqlite.org/${_sqlite_path}"
-    tar -xof sqlite-*.tar*
+    tar -xof sqlite*.tar*
     sleep 1
-    rm -f sqlite-*.tar*
-    cd sqlite-*
+    rm -f sqlite*.tar*
+    cd sqlite*
     sed 's|http://|https://|g' -i configure shell.c sqlite3.1 sqlite3.c sqlite3.h sqlite3.rc
     sed 's|^LDFLAGS.rpath = .*|LDFLAGS.rpath =|g' -i Makefile.in
     ./configure \
@@ -98,7 +98,7 @@ install_sqlite() {
     _strip_files
     install -m 0755 -d "${_private_dir}"
     cp -af usr/lib64/*.so* "${_private_dir}"/
-    rm -f /usr/lib64/libsqlite3.*
+    /bin/rm -f /usr/lib64/libsqlite3.*
     sleep 1
     /bin/cp -afr * /
     sleep 1
@@ -430,7 +430,8 @@ make install DESTDIR=/tmp/gnupg
 cd /tmp/gnupg
 install -m 0755 -d etc/gnupg
 ###############################################################################
-echo '[[ -d ~/.gnupg ]] || ( gpg --list-secret-keys >/dev/null 2>&1 || : )
+cat > etc/gnupg/load_gpg-agent.sh <<'EOF'
+[[ -d ~/.gnupg ]] || ( gpg --list-secret-keys >/dev/null 2>&1 || : )
 gpgconf --launch gpg-agent >/dev/null 2>&1
 # gpg ssh authenticate
 export SSH_AUTH_SOCK="$(gpgconf --list-dirs agent-ssh-socket)"
@@ -445,9 +446,10 @@ export GPG_AGENT_INFO="$(gpgconf --list-dirs agent-socket):0:1"
 # "Key generation failed: Permission denied"
 # fix Permission denied issues in root user
 chown root:tty "$(tty)" >/dev/null 2>&1 || : 
-' > etc/gnupg/load_gpg-agent.sh
+EOF
 ###############################################################################
-echo 'keyserver hkps://keyserver.ubuntu.com
+cat > etc/gnupg/gpg.conf <<'EOF'
+keyserver hkps://keyserver.ubuntu.com
 display-charset utf-8
 utf8-strings
 expert
@@ -480,25 +482,33 @@ list-options show-uid-validity
 verify-options show-uid-validity
 force-ocb
 no-auto-key-upload
-trust-model tofu+pgp' > etc/gnupg/gpg.conf
+trust-model tofu+pgp
+EOF
 ###############################################################################
-echo '#pinentry-program /usr/bin/pinentry-curses
+cat > etc/gnupg/gpg-agent.conf <<'EOF'
+#pinentry-program /usr/bin/pinentry-curses
 pinentry-timeout 300
 default-cache-ttl 0
 max-cache-ttl 0
-enable-ssh-support' > etc/gnupg/gpg-agent.conf
+enable-ssh-support
+EOF
 ###############################################################################
-echo '#keyserver hkps://pgp.mit.edu
-keyserver hkps://keyserver.ubuntu.com' > etc/gnupg/dirmngr.conf
-#echo 'use-keyboxd' > etc/gnupg/common.conf
+cat > etc/gnupg/dirmngr.conf <<'EOF'
+#keyserver hkps://pgp.mit.edu
+keyserver hkps://keyserver.ubuntu.com
+EOF
 ###############################################################################
-echo '
+#cat > etc/gnupg/common.conf <<'EOF'
+#use-keyboxd
+#EOF
+###############################################################################
+cat > etc/gnupg/.install.txt <<'EOF'
 cd "$(dirname "$0")"
-rm -fr /etc/profile.d/load_gpg-agent.sh
-sed -e '\''/\/etc\/gnupg\/load_gpg-agent.sh/d'\'' -i ~/.bashrc
+rm -f /etc/profile.d/load_gpg-agent.sh
+sed -e '/\/etc\/gnupg\/load_gpg-agent.sh/d' -i ~/.bashrc
 install -c -m 0644 load_gpg-agent.sh /etc/profile.d/
-echo '\''[[ -f /etc/gnupg/load_gpg-agent.sh ]] && source /etc/gnupg/load_gpg-agent.sh'\'' >> ~/.bashrc
-' > etc/gnupg/.install.txt
+echo '[[ -f /etc/gnupg/load_gpg-agent.sh ]] && source /etc/gnupg/load_gpg-agent.sh' >> ~/.bashrc
+EOF
 ###############################################################################
 chmod 0644 etc/gnupg/load_gpg-agent.sh
 chmod 0644 etc/gnupg/gpg.conf
