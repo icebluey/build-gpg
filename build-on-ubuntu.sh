@@ -423,7 +423,7 @@ cd gnupg*
 --enable-key-cache=51200 \
 --enable-large-secmem \
 --prefix=/usr \
---libexecdir=/usr/libexec \
+--libexecdir=/usr/lib/gnupg \
 --libdir=/usr/lib/x86_64-linux-gnu \
 --includedir=/usr/include \
 --sysconfdir=/etc \
@@ -531,9 +531,9 @@ fi
 if [[ -d usr/bin ]]; then
     find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
-if [[ -d usr/libexec ]]; then
-    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+if [[ -d usr/lib/gnupg ]]; then
+    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/lib/x86_64-linux-gnu/gnupg/private ]]; then
     find usr/lib/x86_64-linux-gnu/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | \
@@ -605,10 +605,10 @@ EOF
 cat > .dependencies.txt <<'EOF'
 case "$(grep '^VERSION_ID=' /etc/os-release | cut -d '"' -f 2)" in
     24.04)
-        apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libncursesw6 libreadline8t64 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
+        apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
         ;;
     22.04)
-        apt install -y libc6 libbz2-1.0 libldap-2.5-0 libreadline8 libusb-1.0-0 libglib2.0-0 libncursesw6 libsecret-1-0 libtinfo6 tar xz-utils
+        apt install -y libc6 libbz2-1.0 libglib2.0-0 libldap-2.5-0 libreadline8 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
         ;;
 esac
 EOF
