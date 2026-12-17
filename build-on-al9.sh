@@ -4,7 +4,6 @@ TZ='UTC'; export TZ
 umask 022
 LDFLAGS='-Wl,-z,relro -Wl,--as-needed -Wl,-z,now'
 export LDFLAGS
-_ORIG_LDFLAGS="${LDFLAGS}"
 ###############################################################################
 _strip_files() {
     if ! CURRENT_DIR=$(pwd -P) || [[ $CURRENT_DIR == / ]]; then
