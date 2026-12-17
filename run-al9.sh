@@ -18,7 +18,7 @@ docker exec ${_container_name} dnf clean all
 docker exec ${_container_name} dnf makecache
 docker exec ${_container_name} dnf install -y bash
 docker exec ${_container_name} dnf upgrade -y
-docker exec ${_container_name} /bin/bash -c 'dnf makecache; dnf install -y dnf-plugins-core epel-release; dnf config-manager --set-enabled plus; dnf config-manager --set-enabled crb; /usr/bin/crb enable'
+docker exec ${_container_name} /bin/bash -c 'dnf makecache; dnf install -y dnf-plugins-core epel-release; dnf config-manager --set-enabled plus; dnf config-manager --set-enabled powertools; dnf config-manager --set-enabled crb; /usr/bin/crb enable'
 docker exec ${_container_name} /bin/bash -c 'dnf makecache; dnf upgrade -y dnf-plugins-core epel-release; dnf install -y almalinux-release-devel; dnf makecache; dnf upgrade -y; dnf repolist --all'
 docker exec ${_container_name} /bin/bash -c 'dnf install -y wget ca-certificates bash'
 docker exec ${_container_name} /bin/bash -c 'dnf install -y --allowerasing curl coreutils'
