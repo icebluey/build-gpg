@@ -385,6 +385,7 @@ set -euo pipefail
 case "$(sed -n 's/^VERSION_ID="\([^"]*\)"/\1/p' /etc/os-release)" in
     22.04) _dist_tag=ub2204 ;;
     24.04) _dist_tag=ub2404 ;;
+	26.04) _dist_tag=ub2604 ;;
     *) echo "Unsupported Ubuntu version"; exit 1 ;;
 esac
 export _dist_tag
@@ -604,6 +605,9 @@ EOF
 
 cat > .dependencies.txt <<'EOF'
 case "$(grep '^VERSION_ID=' /etc/os-release | cut -d '"' -f 2)" in
+    26.04)
+        apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
+        ;;
     24.04)
         apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
         ;;
