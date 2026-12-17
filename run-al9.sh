@@ -18,7 +18,7 @@ docker exec al9 dnf makecache
 docker exec al9 dnf install -y bash
 
 docker exec al9 /bin/bash -c 'dnf makecache; dnf install -y dnf-plugins-core epel-release; dnf config-manager --set-enabled plus; dnf config-manager --set-enabled crb; /usr/bin/crb enable'
-docker exec al9 /bin/bash -c 'dnf makecache; dnf upgrade -y dnf-plugins-core epel-release; dnf install -y almalinux-release-devel; dnf makecache; dnf upgrade -y; dnf repolist'
+docker exec al9 /bin/bash -c 'dnf makecache; dnf upgrade -y dnf-plugins-core epel-release; dnf install -y almalinux-release-devel; dnf makecache; dnf upgrade -y; dnf repolist --all'
 docker exec al9 /bin/bash -c 'dnf install -y wget ca-certificates bash'
 docker exec al9 /bin/bash -c 'dnf install -y --allowerasing curl coreutils'
 docker exec al9 /bin/bash -c 'dnf install -y binutils findutils util-linux diffutils sed gawk grep patch patchelf file which less tar gzip bzip2 xz bash-completion'
