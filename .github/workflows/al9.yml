@@ -1,4 +1,4 @@
-name: Build gnupg al9
+name: Build gnupg almalinux 9
 on:
   schedule:
     - cron: '1 9 * * *'
