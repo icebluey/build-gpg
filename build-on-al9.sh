@@ -553,22 +553,21 @@ rm -fr /tmp/.sqlite.orig
 rm -fr /tmp/_out && mkdir -p /tmp/_out/gnupg-bundle && mv -v /tmp/*.tar* /tmp/_out/gnupg-bundle/
 cd /tmp/_out/gnupg-bundle
 
-echo '
+###############################################################################
+cat > .install-gnupg-bundle.txt <<'EOF'
 gpgconf --kill all >/dev/null 2>&1 || true
 pkill dirmngr >/dev/null 2>&1 || true
 pkill gpg-agent >/dev/null 2>&1 || true
-rm -fr /etc/gnupg /usr/lib64/gnupg/private
+/bin/rm -fr /etc/gnupg /usr/lib64/gnupg/private
 sleep 1
-/bin/ls -1 *.tar.xz | xargs -I '\''{}'\'' tar -xof '\''{}'\'' -C /
+/bin/ls -1 *.tar.xz | xargs -I '{}' tar -xof '{}' -C /
 sleep 1
 /sbin/ldconfig
 bash /etc/gnupg/.install.txt
 bash /etc/gnupg/load_gpg-agent.sh
-' > .install-gnupg-bundle.txt
-echo '
-dnf install -y glibc bzip2-libs openldap readline ncurses-libs libusbx libsecret tar xz
-' > .dependencies.txt
-echo '
+EOF
+
+cat > .delete-gpg-agent-user-socket.txt <<'EOF'
 systemctl --user stop gpg-agent-browser.socket >/dev/null 2>&1
 systemctl --user stop gpg-agent-extra.socket >/dev/null 2>&1
 systemctl --user stop gpg-agent-ssh.socket >/dev/null 2>&1
@@ -586,15 +585,20 @@ systemctl --user disable dirmngr.socket >/dev/null 2>&1
 gpgconf --kill all >/dev/null 2>&1 || true
 pkill dirmngr >/dev/null 2>&1 || true
 pkill gpg-agent >/dev/null 2>&1 || true
-rm -f /usr/lib/systemd/user/gpg-agent-browser.socket
-rm -f /usr/lib/systemd/user/gpg-agent-extra.socket
-rm -f /usr/lib/systemd/user/gpg-agent-ssh.socket
-rm -f /usr/lib/systemd/user/gpg-agent.service
-rm -f /usr/lib/systemd/user/gpg-agent.socket
-rm -f /usr/lib/systemd/user/dirmngr.service
-rm -f /usr/lib/systemd/user/dirmngr.socket
+/bin/rm -f /usr/lib/systemd/user/gpg-agent-browser.socket
+/bin/rm -f /usr/lib/systemd/user/gpg-agent-extra.socket
+/bin/rm -f /usr/lib/systemd/user/gpg-agent-ssh.socket
+/bin/rm -f /usr/lib/systemd/user/gpg-agent.service
+/bin/rm -f /usr/lib/systemd/user/gpg-agent.socket
+/bin/rm -f /usr/lib/systemd/user/dirmngr.service
+/bin/rm -f /usr/lib/systemd/user/dirmngr.socket
 systemctl --user daemon-reload >/dev/null 2>&1
-' > .delete-gpg-agent-user-socket.txt
+EOF
+
+cat > .dependencies.txt <<'EOF'
+dnf install -y glibc bzip2-libs openldap readline ncurses-libs libusbx libsecret tar xz
+EOF
+###############################################################################
 
 sha256sum -b *.tar* > sha256sums.txt
 cd ../
