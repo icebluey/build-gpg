@@ -364,10 +364,10 @@ install_pinentry() {
     /bin/cp -afr * /
     sleep 1
     if [[ -d usr/sbin ]]; then
-        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
     fi
     if [[ -d usr/bin ]]; then
-        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
     fi
     sleep 1
     tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-${_dist_tag}.x86_64.tar.xz" *
@@ -526,10 +526,10 @@ _strip_files
 install -m 0755 -d usr/lib/x86_64-linux-gnu/gnupg
 cp -afr /"${_private_dir}" usr/lib/x86_64-linux-gnu/gnupg/
 if [[ -d usr/sbin ]]; then
-    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/bin ]]; then
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/libexec ]]; then
     find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
