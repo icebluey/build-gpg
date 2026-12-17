@@ -7,17 +7,12 @@ export LDFLAGS
 _ORIG_LDFLAGS="${LDFLAGS}"
 ###############################################################################
 _strip_files() {
-    if [[ "$(pwd)" = '/' ]]; then
-        echo
-        printf '\e[01;31m%s\e[m\n' "Current dir is '/'"
-        printf '\e[01;31m%s\e[m\n' "quit"
-        echo
+    if ! CURRENT_DIR=$(pwd -P) || [[ $CURRENT_DIR == / ]]; then
+        printf '\n\e[01;31m%s\n%s\e[m\n\n' "Invalid or root directory" "quit"
         exit 1
-    else
-        rm -fr lib64
-        rm -fr lib
-        chown -R root:root ./
     fi
+    rm -fr lib64 lib
+    chown -R root:root ./
     find usr/ -type f -iname '*.la' -delete
     if [[ -d usr/share/man ]]; then
         find -L usr/share/man/ -type l -exec rm -f '{}' \;
