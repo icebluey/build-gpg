@@ -25,8 +25,8 @@ docker exec ub2204 /bin/bash -c 'dpkg-reconfigure --frontend noninteractive tzda
 docker exec ub2204 /bin/bash -c 'apt install -y binutils util-linux findutils diffutils patch patchelf sed gawk grep file tar gzip bzip2 xz-utils libc-bin passwd pkg-config groff-base wget ca-certificates curl'
 docker exec ub2204 /bin/bash -c 'apt install -y zlib1g-dev libzstd-dev liblzma-dev libbz2-dev libssl-dev openssl libxml2-utils libsctp-dev libcrypt-dev'
 docker exec ub2204 /bin/bash -c 'apt install -y make gcc g++ perl libperl-dev dpkg-dev cmake m4 gperf autoconf autoconf-archive autogen automake autopoint autotools-dev libtool bison flex python3 python3-dev'
-docker exec ub2204 /bin/bash -c 'apt install -y libc6-dev libncurses-dev libreadline-dev libldap2-dev libsqlite3-dev libusb-1.0-0-dev libsecret-1-dev'
-docker exec ub2204 /bin/bash -c 'apt install -y libc6 libbz2-1.0 libldap-2.5-0 libreadline8 libusb-1.0-0 libglib2.0-0 libncursesw6 libsecret-1-0 libtinfo6'
+docker exec ub2204 /bin/bash -c 'apt install -y linux-libc-dev libc6-dev libncurses-dev libreadline-dev libldap2-dev libsqlite3-dev libusb-1.0-0-dev libsecret-1-dev'
+#docker exec ub2204 /bin/bash -c 'apt install -y libc6 libbz2-1.0 libldap-2.5-0 libreadline8 libusb-1.0-0 libglib2.0-0 libncursesw6 libsecret-1-0 libtinfo6'
 
 docker exec ub2204 /bin/bash -c '/bin/rm -fr /tmp/*'
 docker cp build-on-ubuntu.sh ub2204:/home/
