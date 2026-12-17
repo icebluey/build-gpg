@@ -125,9 +125,15 @@ install_libgpg_error() {
     rm -fr /tmp/libgpg-error
     make install DESTDIR=/tmp/libgpg-error
     cd /tmp/libgpg-error
+    install -m 0755 -d usr/include/x86_64-linux-gnu
+    mv -v -f usr/include/gpg-error.h usr/include/x86_64-linux-gnu/
+    mv -v -f usr/include/gpgrt.h usr/include/x86_64-linux-gnu/
+    ln -svf x86_64-linux-gnu/gpg-error.h usr/include/gpg-error.h
+    ln -svf x86_64-linux-gnu/gpgrt.h usr/include/gpgrt.h
     _strip_files
     install -m 0755 -d "${_private_dir}"
     cp -af usr/lib/x86_64-linux-gnu/*.so* "${_private_dir}"/
+	/bin/rm -f /usr/include/x86_64-linux-gnu/gpg-error.h /usr/include/gpg-error.h /usr/include/x86_64-linux-gnu/gpgrt.h /usr/include/gpgrt.h
     sleep 1
     /bin/cp -afr * /
     sleep 1
