@@ -29,9 +29,8 @@ docker exec al9 /bin/bash -c 'dnf install -y openldap openldap-devel readline re
 
 docker exec al9 /bin/bash -c 'ln -svf bash /bin/sh'
 docker exec al9 /bin/bash -c 'rm -fr /tmp/*'
-docker exec al9 bash -c "echo 'alias ll='\''/bin/ls --color -lah'\''' >> /etc/bashrc"
 
-docker cp build-on-el.sh al9:/home/build-on-el.sh
+docker cp build-on-el.sh al9:/home/
 docker exec al9 /bin/bash /home/build-on-el.sh
 
 docker cp al9:/tmp/_out /tmp/
