@@ -357,12 +357,19 @@ install_pinentry() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    if [[ -d usr/sbin ]]; then
-        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-    fi
-    if [[ -d usr/bin ]]; then
-        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-    fi
+    case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
+        8)
+            patchelf_option="--set-rpath"
+            ;;
+        *)
+            patchelf_option="--add-rpath"
+            ;;
+    esac
+    for dir in usr/sbin usr/bin; do
+        if [[ -d "$dir" ]]; then
+            find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
+        fi
+    done
     sleep 1
     tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-${_dist_tag}.x86_64.tar.xz" *
     sleep 1
@@ -520,20 +527,27 @@ chmod 0644 etc/gnupg/.install.txt
 _strip_files
 install -m 0755 -d usr/lib64/gnupg
 cp -afr /"${_private_dir}" usr/lib64/gnupg/
-if [[ -d usr/sbin ]]; then
-    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-fi
-if [[ -d usr/bin ]]; then
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
-fi
+case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
+    8)
+        patchelf_option="--set-rpath"
+        ;;
+    *)
+        patchelf_option="--add-rpath"
+        ;;
+esac
+for dir in usr/sbin usr/bin; do
+    if [[ -d "$dir" ]]; then
+        find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
+    fi
+done
 if [[ -d usr/libexec ]]; then
     find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib64/gnupg/private' '{}'
+    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
 fi
 if [[ -d usr/lib64/gnupg/private ]]; then
     find usr/lib64/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | \
       grep -vE 'libz\.so|libsqlite' | \
-      xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN' '{}'
+      xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN' '{}'
 fi
 ln -svf gpg.1.gz usr/share/man/man1/gpg2.1.gz
 ln -svf gpgv.1.gz usr/share/man/man1/gpgv2.1.gz
