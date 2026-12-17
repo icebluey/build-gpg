@@ -374,10 +374,18 @@ install_pinentry() {
 }
 ###############################################################################
 
+set -euo pipefail
+
+case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
+    10) _dist_tag=el10 ;;
+    9)  _dist_tag=el9 ;;
+    8)  _dist_tag=el8 ;;
+    *)  echo "Unsupported Enterprise Linux version"; exit 1 ;;
+esac
+export _dist_tag
+
 rm -fr /usr/lib64/gnupg/private
 _private_dir='usr/lib64/gnupg/private'
-
-set -euo pipefail
 
 install_zlib
 install_sqlite
