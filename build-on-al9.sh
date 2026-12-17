@@ -19,13 +19,13 @@ _strip_files() {
         find -L usr/share/man/ -type l | while read file; do ln -sf "$(readlink -s "${file}").gz" "${file}.gz" ; done
         find -L usr/share/man/ -type l -exec rm -f '{}' \;
     fi
-    for libroot in usr/lib/x86_64-linux-gnu usr/lib64; do
+    for libroot in usr/lib/x86_64-linux-gnu/ usr/lib64/; do
         [[ -d "$libroot" ]] || continue
         find "$libroot" -type f \( -iname '*.so' -or -iname '*.so.*' \) | xargs --no-run-if-empty -I '{}' chmod 0755 '{}'
         find "$libroot" -type f -iname 'lib*.so*' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
         find "$libroot" -type f -iname '*.so' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
     done
-    for binroot in usr/sbin usr/bin; do
+    for binroot in usr/sbin/ usr/bin/; do
         [[ -d "$binroot" ]] || continue
         find "$binroot" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
     done
