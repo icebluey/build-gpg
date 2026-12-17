@@ -598,7 +598,14 @@ systemctl --user daemon-reload >/dev/null 2>&1
 EOF
 
 cat > .dependencies.txt <<'EOF'
-dnf install -y glibc glib2 bzip2-libs openldap readline ncurses-libs libusbx libsecret tar xz
+case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
+    10)
+        dnf install -y bzip2-libs glib2 glibc libsecret libusb1 ncurses-libs openldap readline tar xz
+        ;;
+    9)
+        dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz
+        ;;
+esac
 EOF
 ###############################################################################
 
