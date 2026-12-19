@@ -21,13 +21,13 @@ _strip_files() {
     fi
     for libroot in usr/lib/x86_64-linux-gnu/ usr/lib64/; do
         [[ -d "$libroot" ]] || continue
-        find "$libroot" -type f \( -iname '*.so' -or -iname '*.so.*' \) | xargs --no-run-if-empty -I '{}' chmod 0755 '{}'
-        find "$libroot" -type f -iname 'lib*.so*' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-        find "$libroot" -type f -iname '*.so' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+        find "$libroot" -type f \( -iname '*.so' -or -iname '*.so.*' \) | xargs -r -I '{}' chmod 0755 '{}'
+        find "$libroot" -type f -iname 'lib*.so*' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+        find "$libroot" -type f -iname '*.so' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     done
     for binroot in usr/sbin/ usr/bin/; do
         [[ -d "$binroot" ]] || continue
-        find "$binroot" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+        find "$binroot" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     done
     libroot=''
     binroot=''
@@ -352,7 +352,7 @@ install_pinentry() {
     tar -xof pinentry*.tar*
     sleep 1
     rm -f pinentry*.tar*
-    cd pinentry-*
+    cd pinentry*
     ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
     --prefix=/usr --libdir=/usr/lib/x86_64-linux-gnu --includedir=/usr/include --sysconfdir=/etc
     make -j$(nproc --all) all
@@ -364,10 +364,10 @@ install_pinentry() {
     /bin/cp -afr * /
     sleep 1
     if [[ -d usr/sbin ]]; then
-        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
+        find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
     fi
     if [[ -d usr/bin ]]; then
-        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
+        find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
     fi
     sleep 1
     tar -Jcvf /tmp/"pinentry-${_pinentry_ver}-${_dist_tag}.x86_64.tar.xz" *
@@ -527,19 +527,17 @@ _strip_files
 install -m 0755 -d usr/lib/x86_64-linux-gnu/gnupg
 cp -afr /"${_private_dir}" usr/lib/x86_64-linux-gnu/gnupg/
 if [[ -d usr/sbin ]]; then
-    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
+    find usr/sbin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/bin ]]; then
-    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
+    find usr/bin/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/lib/gnupg ]]; then
-    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../../lib/x86_64-linux-gnu/gnupg/private' '{}'
+    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+    find usr/lib/gnupg/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN/../../lib/x86_64-linux-gnu/gnupg/private' '{}'
 fi
 if [[ -d usr/lib/x86_64-linux-gnu/gnupg/private ]]; then
-    find usr/lib/x86_64-linux-gnu/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | \
-      grep -vE 'libz\.so|libsqlite' | \
-      xargs --no-run-if-empty -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN' '{}'
+    find usr/lib/x86_64-linux-gnu/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | grep -vE 'libz\.so|libsqlite' | xargs -r -I '{}' patchelf --force-rpath --add-rpath '$ORIGIN' '{}'
 fi
 ln -svf gpg.1.gz usr/share/man/man1/gpg2.1.gz
 ln -svf gpgv.1.gz usr/share/man/man1/gpgv2.1.gz
