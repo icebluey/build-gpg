@@ -21,13 +21,13 @@ _strip_files() {
     fi
     for libroot in usr/lib/x86_64-linux-gnu/ usr/lib64/; do
         [[ -d "$libroot" ]] || continue
-        find "$libroot" -type f \( -iname '*.so' -or -iname '*.so.*' \) | xargs --no-run-if-empty -I '{}' chmod 0755 '{}'
-        find "$libroot" -type f -iname 'lib*.so*' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-        find "$libroot" -type f -iname '*.so' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+        find "$libroot" -type f \( -iname '*.so' -or -iname '*.so.*' \) | xargs -r -I '{}' chmod 0755 '{}'
+        find "$libroot" -type f -iname 'lib*.so*' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+        find "$libroot" -type f -iname '*.so' -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     done
     for binroot in usr/sbin/ usr/bin/; do
         [[ -d "$binroot" ]] || continue
-        find "$binroot" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
+        find "$binroot" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
     done
     libroot=''
     binroot=''
@@ -346,7 +346,7 @@ install_pinentry() {
     tar -xof pinentry*.tar*
     sleep 1
     rm -f pinentry*.tar*
-    cd pinentry-*
+    cd pinentry*
     ./configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu \
     --prefix=/usr --libdir=/usr/lib64 --includedir=/usr/include --sysconfdir=/etc
     make -j$(nproc --all) all
@@ -367,7 +367,7 @@ install_pinentry() {
     esac
     for dir in usr/sbin usr/bin; do
         if [[ -d "$dir" ]]; then
-            find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
+            find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
         fi
     done
     sleep 1
@@ -537,17 +537,15 @@ case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
 esac
 for dir in usr/sbin usr/bin; do
     if [[ -d "$dir" ]]; then
-        find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
+        find "$dir/" -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
     fi
 done
 if [[ -d usr/libexec ]]; then
-    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' strip '{}'
-    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
+    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\):[  ]*ELF.*, not stripped.*/\1/p' | xargs -r -I '{}' strip '{}'
+    find usr/libexec/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | xargs -r -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN/../lib64/gnupg/private' '{}'
 fi
 if [[ -d usr/lib64/gnupg/private ]]; then
-    find usr/lib64/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | \
-      grep -vE 'libz\.so|libsqlite' | \
-      xargs --no-run-if-empty -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN' '{}'
+    find usr/lib64/gnupg/private/ -type f -exec file '{}' \; | sed -n -e 's/^\(.*\): .*ELF.*, .*stripped.*/\1/p' | grep -vE 'libz\.so|libsqlite' | xargs -r -I '{}' patchelf --force-rpath "$patchelf_option" '$ORIGIN' '{}'
 fi
 ln -svf gpg.1.gz usr/share/man/man1/gpg2.1.gz
 ln -svf gpgv.1.gz usr/share/man/man1/gpgv2.1.gz
