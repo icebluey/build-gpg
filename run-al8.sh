@@ -7,6 +7,7 @@ systemctl start docker
 echo
 cat /proc/cpuinfo
 echo
+docker pull almalinux:8
 _container_name='al8'
 if [ "$(cat /proc/cpuinfo | grep -i '^processor' | wc -l)" -gt 1 ]; then
     docker run --cpus="$(cat /proc/cpuinfo | grep -i '^processor' | wc -l).0" --rm --name ${_container_name} -itd almalinux:8 bash
