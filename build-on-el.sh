@@ -358,13 +358,10 @@ install_pinentry() {
     sleep 1
     /bin/cp -afr * /
     sleep 1
-    case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
-        8)
-            patchelf_option="--set-rpath"
-            ;;
-        *)
-            patchelf_option="--add-rpath"
-            ;;
+    case "$(sed -n 's/^VERSION_ID="\([^"]*\)".*/\1/p' /etc/os-release)" in
+        8|8.*) patchelf_option="--set-rpath";;
+        V10)   patchelf_option="--set-rpath";;
+        *)     patchelf_option="--add-rpath";;
     esac
     for dir in usr/sbin usr/bin; do
         if [[ -d "$dir" ]]; then
