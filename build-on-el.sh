@@ -383,10 +383,11 @@ install_pinentry() {
 
 set -euo pipefail
 
-case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
-    10) _dist_tag=el10 ;;
-    9)  _dist_tag=el9 ;;
-    8)  _dist_tag=el8 ;;
+case "$(sed -n 's/^VERSION_ID="\([^"]*\)".*/\1/p' /etc/os-release)" in
+    10|10.*) _dist_tag=el10 ;;
+    9|9.*)   _dist_tag=el9 ;;
+    8|8.*)   _dist_tag=el8 ;;
+    V10)    _dist_tag=ky10 ;;
     *)  echo "Unsupported Enterprise Linux version"; exit 1 ;;
 esac
 export _dist_tag
@@ -527,13 +528,10 @@ chmod 0644 etc/gnupg/.install.txt
 _strip_files
 install -m 0755 -d usr/lib64/gnupg
 cp -afr /"${_private_dir}" usr/lib64/gnupg/
-case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
-    8)
-        patchelf_option="--set-rpath"
-        ;;
-    *)
-        patchelf_option="--add-rpath"
-        ;;
+case "$(sed -n 's/^VERSION_ID="\([^"]*\)".*/\1/p' /etc/os-release)" in
+    8|8.*) patchelf_option="--set-rpath";;
+    V10)   patchelf_option="--set-rpath";;
+    *)     patchelf_option="--add-rpath";;
 esac
 for dir in usr/sbin usr/bin; do
     if [[ -d "$dir" ]]; then
