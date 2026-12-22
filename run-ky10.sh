@@ -7,6 +7,7 @@ systemctl start docker
 echo
 cat /proc/cpuinfo
 echo
+docker pull icebluey/kylin:v10-sp3
 _container_name='ky10'
 if [ "$(cat /proc/cpuinfo | grep -i '^processor' | wc -l)" -gt 1 ]; then
     docker run --cpus="$(cat /proc/cpuinfo | grep -i '^processor' | wc -l).0" --rm --name ${_container_name} -itd icebluey/kylin:v10-sp3 bash
