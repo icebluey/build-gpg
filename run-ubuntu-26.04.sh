@@ -8,6 +8,7 @@ sleep 5
 echo
 cat /proc/cpuinfo
 echo
+docker pull ubuntu:26.04
 if [ "$(cat /proc/cpuinfo | grep -i '^processor' | wc -l)" -gt 1 ]; then
     docker run --cpus="$(cat /proc/cpuinfo | grep -i '^processor' | wc -l).0" --rm --name ub2604 -itd ubuntu:26.04 bash
 else
