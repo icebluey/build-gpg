@@ -601,19 +601,11 @@ pkill gpg-agent >/dev/null 2>&1 || true
 systemctl --user daemon-reload >/dev/null 2>&1
 EOF
 
-cat > .dependencies.txt <<'EOF'
 case "$(grep '^VERSION_ID=' /etc/os-release | cut -d '"' -f 2)" in
-    26.04)
-        apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
-        ;;
-    24.04)
-        apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
-        ;;
-    22.04)
-        apt install -y libc6 libbz2-1.0 libglib2.0-0 libldap-2.5-0 libreadline8 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils
-        ;;
+    26.04) echo 'apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils' > .dependencies.txt;;
+    24.04) echo 'apt install -y libc6 libbz2-1.0 libglib2.0-0t64 libldap2 libreadline8t64 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils' > .dependencies.txt;;
+    22.04) echo 'apt install -y libc6 libbz2-1.0 libglib2.0-0 libldap-2.5-0 libreadline8 libncursesw6 libtinfo6 libusb-1.0-0 libsecret-1-0 tar xz-utils' > .dependencies.txt;;
 esac
-EOF
 ###############################################################################
 
 sha256sum -b *.tar* > sha256sums.txt
