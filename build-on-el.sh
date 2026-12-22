@@ -385,8 +385,8 @@ case "$(sed -n 's/^VERSION_ID="\([^"]*\)".*/\1/p' /etc/os-release)" in
     10|10.*) _dist_tag=el10 ;;
     9|9.*)   _dist_tag=el9 ;;
     8|8.*)   _dist_tag=el8 ;;
-    V10)    _dist_tag=ky10 ;;
-    *)  echo "Unsupported Enterprise Linux version"; exit 1 ;;
+    V10)     _dist_tag=ky10 ;;
+    *)       echo "Unsupported Enterprise Linux version"; exit 1 ;;
 esac
 export _dist_tag
 
@@ -605,19 +605,13 @@ pkill gpg-agent >/dev/null 2>&1 || true
 systemctl --user daemon-reload >/dev/null 2>&1
 EOF
 
-cat > .dependencies.txt <<'EOF'
-case "$(sed -n 's/^VERSION_ID="\([0-9]*\).*/\1/p' /etc/os-release)" in
-    10)
-        dnf install -y bzip2-libs glib2 glibc libsecret libusb1 ncurses-libs openldap readline tar xz
-        ;;
-    9)
-        dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz
-        ;;
-    8)
-        dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz
-        ;;
+case "$(sed -n 's/^VERSION_ID="\([^"]*\)".*/\1/p' /etc/os-release)" in
+    10|10.*) echo 'dnf install -y bzip2-libs glib2 glibc libsecret libusb1 ncurses-libs openldap readline tar xz' > .dependencies.txt;;
+    9|9.*)   echo 'dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz' > .dependencies.txt;;
+    8|8.*)   echo 'dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz' > .dependencies.txt;;
+    V10)     echo 'dnf install -y bzip2-libs glib2 glibc libsecret libusbx ncurses-libs openldap readline tar xz' > .dependencies.txt;;
+    *)       echo "Unsupported Enterprise Linux version"; exit 1 ;;
 esac
-EOF
 ###############################################################################
 
 sha256sum -b *.tar* > sha256sums.txt
