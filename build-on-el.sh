@@ -93,6 +93,7 @@ install_sqlite() {
     install -m 0755 -d "${_private_dir}"
     cp -af usr/lib64/*.so* "${_private_dir}"/
     /bin/rm -f /usr/lib64/libsqlite3.*
+	/bin/rm -f /usr/include/sqlite3.h /usr/include/sqlite3ext.h
     sleep 1
     /bin/cp -afr * /
     sleep 1
