@@ -16,8 +16,8 @@ else
 fi
 sleep 5
 
-docker exec ${_container_name} dnf makecache
-docker exec ${_container_name} dnf upgrade -y
+docker exec ${_container_name} /bin/bash -c 'dnf makecache || true'
+docker exec ${_container_name} /bin/bash -c 'dnf upgrade -y || true'
 docker exec ${_container_name} /bin/bash -c 'rm -fr /tmp/*'
 
 docker cp build-on-el.sh ${_container_name}:/home/
